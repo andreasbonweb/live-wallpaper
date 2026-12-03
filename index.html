@@ -2442,18 +2442,74 @@
             }
         });
 
-        inlineEventForm.addEventListener('submit', (e) => {
+       inlineEventForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = evTitleInput.value.trim();
             const date = evDateInput.value;
             const time = evTimeInput.value;
             if (!title || !date) return;
+
+            const submitBtn = inlineEventForm.querySelector('button[type="submit"]');
+
+            // If Auto-Sync is connected, send directly to Google Calendar
+            if (appState.syncUrl) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Adding...';
+                try {
+                    const res = await fetch(appState.syncUrl, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'createEvent',
+                            title,
+                            date,
+                            time: time || ''
+                        })
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                    evTitleInput.value = '';
+                    evTimeInput.value = '';
+                    inlineEventForm.classList.remove('open');
+                    playSoftTick();
+                    showToast('Added to Google Calendar!');
+                    await syncGoogleCalendar(true);
+                } catch (err) {
+                    // Fallback to local event if offline
+                    appState.events.push({
+                        id: 'ev_' + Date.now(),
+                        title,
+                        date,
+                        time: time || ''
+                    });
+                    evTitleInput.value = '';
+                    evTimeInput.value = '';
+                    inlineEventForm.classList.remove('open');
+                    saveState();
+                    renderEvents();
+                    showToast('Saved locally (could not reach Google Calendar).');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Add';
+                }
+                return;
+            }
+
+            // Local-only mode (when Auto-Sync is not set up)
             appState.events.push({
                 id: 'ev_' + Date.now(),
                 title,
                 date,
                 time: time || ''
             });
+            evTitleInput.value = '';
+            evTimeInput.value = '';
+            inlineEventForm.classList.remove('open');
+            saveState();
+            renderEvents();
+            playSoftTick();
+        });
             evTitleInput.value = '';
             evTimeInput.value = '';
             inlineEventForm.classList.remove('open');
