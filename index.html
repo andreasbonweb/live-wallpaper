@@ -380,66 +380,6 @@
             margin-bottom: 12px;
         }
 
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 24px;
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card:hover {
-            border-color: var(--border-hover);
-        }
-
-        .col-study { grid-column: span 12; }
-        .col-wellness { grid-column: span 12; }
-        .col-events { grid-column: span 12; }
-        .col-focus { grid-column: span 12; }
-
-        @media (min-width: 820px) {
-            .col-focus { grid-column: span 7; }
-            .col-wellness { grid-column: span 5; }
-            .col-study { grid-column: span 7; }
-            .col-events { grid-column: span 5; }
-        }
-
-        .card-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .card-title {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
-            font-weight: 500;
-            line-height: 1.2;
-        }
-
-        .card-subtitle {
-            font-size: 0.78rem;
-            color: var(--text-muted);
-            margin-top: 3px;
-        }
-
-        /* =====================================================================
-           6. SMART STUDY TRACKER
-           ===================================================================== */
-        .category-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 18px;
-        }
-
         .cat-pill {
             display: inline-flex;
             align-items: center;
@@ -636,6 +576,55 @@
 
         .yt-url-bar.open {
             display: flex;
+        }
+
+        .recent-videos-wrap {
+            display: none;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: -6px;
+            margin-bottom: 12px;
+        }
+
+        .recent-videos-wrap.open {
+            display: flex;
+        }
+
+        .recent-vid-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 210px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .recent-vid-chip:hover {
+            color: var(--text);
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .recent-vid-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .recent-vid-del {
+            font-size: 0.85rem;
+            line-height: 1;
+            color: var(--text-muted);
+            padding-left: 2px;
+        }
+
+        .recent-vid-del:hover {
+            color: #E06C75;
         }
 
         /* Media Box (Hidden in Idle State) */
@@ -1508,6 +1497,7 @@
                         <input type="url" id="yt-url-input" class="input-field" placeholder="Paste YouTube link (youtube.com/watch?v=... or youtu.be/...)" style="flex:1;" required>
                         <button type="submit" class="btn btn-primary btn-sm">Load</button>
                     </form>
+                    <div id="recent-videos-wrap" class="recent-videos-wrap" aria-label="Recent Focus Videos"></div>
 
                     <!-- PLAYING STATE: YouTube Video / Lively Media Box (Hidden when idle) -->
                     <div id="focus-media-box" class="focus-media-box">
@@ -1667,9 +1657,18 @@
                     <div class="card-header">
                         <div>
                             <h2 class="card-title">Upcoming Events</h2>
-                            <p class="card-subtitle">Sync with Google or Xiaomi Calendar via .ics, or add manually</p>
+                            <p id="events-subtitle" class="card-subtitle">Auto-sync with Google Calendar, import .ics, or add manually</p>
+                            <p id="sync-status-line" style="font-size:0.68rem; color:var(--accent); margin-top:2px; display:none;"></p>
                         </div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                            <button type="button" id="open-sync-btn" class="btn btn-secondary btn-sm">Auto-Sync</button>
+                            <button type="button" id="refresh-sync-btn" class="btn btn-secondary btn-sm" title="Refresh Google Calendar" aria-label="Refresh Google Calendar" style="display:none; padding:6px 9px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <polyline points="1 20 1 14 7 14"></polyline>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                </svg>
+                            </button>
                             <button type="button" id="toggle-event-form-btn" class="btn btn-secondary btn-sm">+ Add Event</button>
                             <button type="button" id="open-ics-btn" class="btn btn-secondary btn-sm">Import .ics</button>
                         </div>
@@ -1772,6 +1771,34 @@
                 <p id="ics-url-note" style="font-size:0.72rem; color:var(--text-muted); margin-top:6px;">
                     Note: Some calendar URLs block direct browser requests (CORS). If fetching fails, download the .ics file and upload it above.
                 </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2B: GOOGLE CALENDAR AUTO-SYNC (APPS SCRIPT WEB APP)
+         ===================================================================== -->
+    <div id="sync-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3 id="sync-modal-title" class="card-title">Cloud &amp; Calendar Sync</h3>
+                <button type="button" class="modal-close" data-close-modal="sync-modal">&times;</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="sync-url-input">Google Apps Script Web App URL</label>
+                <input type="url" id="sync-url-input" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;">
+                <p style="font-size:0.72rem; color:var(--text-muted); margin-top:6px; line-height:1.45;">
+                    Connects your Google Calendar and automatically backs up your Water, Meals, Study logs, Events, and Focus videos to a private JSON file in your Google Drive.
+                </p>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:20px;">
+                <button type="button" id="remove-sync-btn" class="btn btn-secondary btn-sm" style="display:none;">Remove Link</button>
+                <div style="display:flex; gap:8px; margin-left:auto;">
+                    <button type="button" class="btn btn-secondary" data-close-modal="sync-modal">Cancel</button>
+                    <button type="button" id="save-sync-btn" class="btn btn-primary">Save &amp; Sync</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1902,34 +1929,104 @@
             lampIndex: 1, // 0: Off, 1: Cozy, 2: Bright
             muted: false,
             days: {}, // { "YYYY-MM-DD": { study: { uni:0, coding:0, design:0, other:0 }, meals: 0, water: 0, tea: 0 } }
-            events: [] // [{ id, title, date: "YYYY-MM-DD", time: "HH:MM" }]
+            events: [], // [{ id, title, date: "YYYY-MM-DD", time: "HH:MM" }]
+            focusHours: 0,
+            focusMins: 25,
+            focusVideos: [], // [{ id, url, title }]
+            updatedAt: null,
+            syncUrl: '',
+            syncedEvents: [], // [{ id, title, date: "YYYY-MM-DD", time: "HH:MM", isSynced: true }]
+            lastSynced: null
         };
 
         let appState = loadState();
+        let cloudSaveTimer = null;
 
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    return { ...defaultState, ...parsed, days: parsed.days || {}, events: parsed.events || [] };
+                    return {
+                        ...defaultState,
+                        ...parsed,
+                        days: parsed.days || {},
+                        events: parsed.events || [],
+                        focusHours: typeof parsed.focusHours === 'number' ? parsed.focusHours : 0,
+                        focusMins: typeof parsed.focusMins === 'number' ? parsed.focusMins : 25,
+                        focusVideos: Array.isArray(parsed.focusVideos) ? parsed.focusVideos : [],
+                        updatedAt: parsed.updatedAt || null,
+                        syncUrl: parsed.syncUrl || '',
+                        syncedEvents: parsed.syncedEvents || [],
+                        lastSynced: parsed.lastSynced || null
+                    };
                 }
             } catch (e) {}
             return JSON.parse(JSON.stringify(defaultState));
         }
 
-        function saveState() {
+        function saveState(skipCloud = false) {
+            if (!skipCloud) {
+                appState.updatedAt = new Date().toISOString();
+            }
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {}
+            if (!skipCloud && appState.syncUrl) {
+                scheduleCloudSave();
+            }
         }
 
+        function buildCloudPayload() {
+            return {
+                theme: appState.theme,
+                lampIndex: appState.lampIndex,
+                muted: appState.muted,
+                days: appState.days,
+                events: appState.events,
+                focusHours: appState.focusHours,
+                focusMins: appState.focusMins,
+                focusVideos: appState.focusVideos,
+                updatedAt: appState.updatedAt || new Date().toISOString()
+            };
+        }
+
+        function scheduleCloudSave() {
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => {
+                pushStateToCloud(true);
+            }, 1500);
+        }
+
+        async function pushStateToCloud(silent = true) {
+            if (!appState.syncUrl) return;
+            try {
+                // Use text/plain so Google Apps Script accepts POST without CORS preflight
+                const res = await fetch(appState.syncUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(buildCloudPayload())
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                appState.lastSynced = new Date().toISOString();
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+                updateSyncUI();
+                if (!silent) showToast('Saved to Google Drive');
+            } catch (err) {
+                if (!silent) showToast('Cloud save failed — check Apps Script deployment.');
+            }
+        }
+
+        /* =====================================================================
+           2. DATE, FORMATTING, TOAST & AUDIO HELPERS
+           ===================================================================== */
         function getTodayKey() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
         }
 
         function getDayData(dateKey) {
@@ -1941,52 +2038,47 @@
                     tea: 0
                 };
             }
+            if (!appState.days[dateKey].study) {
+                appState.days[dateKey].study = { uni: 0, coding: 0, design: 0, other: 0 };
+            }
             return appState.days[dateKey];
         }
 
         function getDayStudyTotal(dayObj) {
             if (!dayObj || !dayObj.study) return 0;
-            return (dayObj.study.uni || 0) + (dayObj.study.coding || 0) + (dayObj.study.design || 0) + (dayObj.study.other || 0);
+            return CATEGORIES.reduce((sum, c) => sum + (Number(dayObj.study[c.id]) || 0), 0);
         }
 
         function formatMins(totalMins) {
-            const m = Math.round(totalMins);
-            if (m < 60) return `${m}m`;
-            const hrs = Math.floor(m / 60);
-            const rem = m % 60;
-            return rem === 0 ? `${hrs}h` : `${hrs}h ${rem}m`;
+            const mins = Math.max(0, Math.round(totalMins || 0));
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `${h}h ${m}m`;
+            if (h > 0) return `${h}h`;
+            return `${m}m`;
         }
 
-        /* =====================================================================
-           2. WEB AUDIO API SYNTHESIZER (100% Offline)
-           ===================================================================== */
+        const toastEl = document.getElementById('toast');
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+        }
+
+        // Gentle Web Audio API Sounds (100% offline)
         let audioCtx = null;
         function getAudioCtx() {
             if (appState.muted) return null;
             if (!audioCtx) {
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (Ctx) audioCtx = new Ctx();
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
             }
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
             return audioCtx;
-        }
-
-        function playWaterDrop() {
-            const ctx = getAudioCtx();
-            if (!ctx) return;
-            const now = ctx.currentTime;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(380, now);
-            osc.frequency.exponentialRampToValueAtTime(920, now + 0.085);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.15);
         }
 
         function playSoftChime() {
@@ -1997,160 +2089,180 @@
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, now + i * 0.09);
-                gain.gain.setValueAtTime(0.001, now + i * 0.09);
-                gain.gain.linearRampToValueAtTime(0.07, now + i * 0.09 + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.85);
+                osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                gain.gain.setValueAtTime(0.001, now + i * 0.12);
+                gain.gain.linearRampToValueAtTime(0.06, now + i * 0.12 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.8);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
-                osc.start(now + i * 0.09);
-                osc.stop(now + i * 0.09 + 0.9);
+                osc.start(now + i * 0.12);
+                osc.stop(now + i * 0.12 + 0.85);
             });
         }
 
-        /* =====================================================================
-           3. TOAST HELPER
-           ===================================================================== */
-        const toastEl = document.getElementById('toast');
-        let toastTimer = null;
-        function showToast(msg) {
-            toastEl.textContent = msg;
-            toastEl.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+        function playDropletSound() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(620, now);
+            osc.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        }
+
+        function playSoftTick() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
         }
 
         /* =====================================================================
-           4. LIVE CLOCK, THEME SWITCHER, LAMP & MUTE
+           3. LIVE CLOCK, THEME SWITCHER, LAMP & MUTE CONTROLS
            ===================================================================== */
+        const liveClockEl = document.getElementById('live-clock');
+        const liveDateEl = document.getElementById('live-date');
+
         function updateClock() {
             const now = new Date();
-            document.getElementById('live-clock').textContent = now.toLocaleTimeString([], {
-                hour: 'numeric',
-                minute: '2-digit',
-                hour12: true
-            });
-            document.getElementById('live-date').textContent = now.toLocaleDateString([], {
-                weekday: 'long',
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric'
-            });
+            liveClockEl.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            liveDateEl.textContent = now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
         }
         updateClock();
         setInterval(updateClock, 1000);
 
-        // Theme Switcher
-        const themeBtns = document.querySelectorAll('.theme-btn');
         function applyTheme(themeName) {
             appState.theme = themeName;
             document.documentElement.setAttribute('data-theme', themeName);
-            themeBtns.forEach(btn => {
+            document.querySelectorAll('[data-theme-set]').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.themeSet === themeName);
             });
-            saveState();
         }
-        themeBtns.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.themeSet)));
-        applyTheme(appState.theme);
 
-        // Lamp Toggle
-        const lampModes = [
+        document.querySelectorAll('[data-theme-set]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyTheme(btn.dataset.themeSet);
+                saveState();
+            });
+        });
+
+        const lampLevels = [
             { label: 'Lamp: Off', opacity: 0, spread: '40%' },
             { label: 'Lamp: Cozy', opacity: 0.45, spread: '62%' },
             { label: 'Lamp: Bright', opacity: 0.78, spread: '78%' }
         ];
+
         function applyLamp() {
-            const m = lampModes[appState.lampIndex] || lampModes[1];
-            document.documentElement.style.setProperty('--lamp-opacity', m.opacity);
-            document.documentElement.style.setProperty('--lamp-spread', m.spread);
-            document.getElementById('lamp-label').textContent = m.label;
+            const lvl = lampLevels[appState.lampIndex] || lampLevels[1];
+            document.documentElement.style.setProperty('--lamp-opacity', lvl.opacity);
+            document.documentElement.style.setProperty('--lamp-spread', lvl.spread);
+            document.getElementById('lamp-label').textContent = lvl.label;
         }
+
         document.getElementById('lamp-btn').addEventListener('click', () => {
-            appState.lampIndex = (appState.lampIndex + 1) % lampModes.length;
+            appState.lampIndex = (appState.lampIndex + 1) % lampLevels.length;
             applyLamp();
             saveState();
         });
-        applyLamp();
 
-        // Mute Toggle
         function applyMute() {
             document.getElementById('mute-label').textContent = appState.muted ? 'Sound: Off' : 'Sound: On';
         }
+
         document.getElementById('mute-btn').addEventListener('click', () => {
             appState.muted = !appState.muted;
             applyMute();
             saveState();
-            showToast(appState.muted ? 'Sounds muted' : 'Sounds enabled');
         });
+
+        applyTheme(appState.theme);
+        applyLamp();
         applyMute();
 
         /* =====================================================================
-           5. SMART STUDY TRACKER & OFFLINE LOGGING
+           4. SMART STUDY TRACKER & OFFLINE LOGGING
            ===================================================================== */
         let selectedCat = 'uni';
-        let timerSeconds = 0;
-        let timerRunning = false;
-        let timerInterval = null;
+        let studySeconds = 0;
+        let studyInterval = null;
+        let studyRunning = false;
 
-        const timerDisplayEl = document.getElementById('study-timer-display');
-        const timerStartBtn = document.getElementById('timer-start-btn');
+        const studyDisplayEl = document.getElementById('study-timer-display');
+        const studyStartBtn = document.getElementById('timer-start-btn');
 
-        document.querySelectorAll('#study-categories .cat-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectedCat = btn.dataset.cat;
-                document.querySelectorAll('#study-categories .cat-pill').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
+        function formatHMS(sec) {
+            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        document.querySelectorAll('#study-categories .cat-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                selectedCat = pill.dataset.cat;
+                document.querySelectorAll('#study-categories .cat-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
             });
         });
 
-        function renderTimerReadout() {
-            const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
-            const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
-            const s = String(timerSeconds % 60).padStart(2, '0');
-            timerDisplayEl.textContent = `${h}:${m}:${s}`;
-        }
-
-        timerStartBtn.addEventListener('click', () => {
-            if (timerRunning) {
-                clearInterval(timerInterval);
-                timerRunning = false;
-                timerStartBtn.textContent = 'Resume';
+        studyStartBtn.addEventListener('click', () => {
+            if (studyRunning) {
+                clearInterval(studyInterval);
+                studyRunning = false;
+                studyStartBtn.textContent = 'Resume';
             } else {
-                timerRunning = true;
-                timerStartBtn.textContent = 'Pause';
-                timerInterval = setInterval(() => {
-                    timerSeconds++;
-                    renderTimerReadout();
+                studyRunning = true;
+                studyStartBtn.textContent = 'Pause';
+                studyInterval = setInterval(() => {
+                    studySeconds++;
+                    studyDisplayEl.textContent = formatHMS(studySeconds);
                 }, 1000);
             }
         });
 
-        document.getElementById('timer-reset-btn').addEventListener('click', () => {
-            clearInterval(timerInterval);
-            timerRunning = false;
-            timerSeconds = 0;
-            timerStartBtn.textContent = 'Start';
-            renderTimerReadout();
-        });
-
         document.getElementById('timer-save-btn').addEventListener('click', () => {
-            if (timerSeconds < 60) {
-                showToast('Study at least 1 minute before saving.');
+            if (studySeconds < 60) {
+                showToast('Study at least 1 minute to save a session.');
                 return;
             }
-            const minsToAdd = Math.round(timerSeconds / 60);
+            const mins = Math.round(studySeconds / 60);
             const today = getDayData(getTodayKey());
-            today.study[selectedCat] = (today.study[selectedCat] || 0) + minsToAdd;
+            today.study[selectedCat] = (today.study[selectedCat] || 0) + mins;
+            clearInterval(studyInterval);
+            studyRunning = false;
+            studySeconds = 0;
+            studyDisplayEl.textContent = '00:00:00';
+            studyStartBtn.textContent = 'Start';
             saveState();
-
-            clearInterval(timerInterval);
-            timerRunning = false;
-            timerSeconds = 0;
-            timerStartBtn.textContent = 'Start';
-            renderTimerReadout();
             renderTodayStudyBar();
             playSoftChime();
-            showToast(`Saved ${formatMins(minsToAdd)} to ${CATEGORIES.find(c => c.id === selectedCat).label}`);
+            showToast(`Saved ${formatMins(mins)} to ${CATEGORIES.find(c => c.id === selectedCat).label}`);
+        });
+
+        document.getElementById('timer-reset-btn').addEventListener('click', () => {
+            clearInterval(studyInterval);
+            studyRunning = false;
+            studySeconds = 0;
+            studyDisplayEl.textContent = '00:00:00';
+            studyStartBtn.textContent = 'Start';
         });
 
         function renderTodayStudyBar() {
@@ -2164,23 +2276,22 @@
             legendEl.innerHTML = '';
 
             if (total === 0) {
-                legendEl.innerHTML = '<span>No study sessions logged yet today.</span>';
+                legendEl.innerHTML = '<span>No study sessions logged yet today</span>';
                 return;
             }
 
-            CATEGORIES.forEach(cat => {
-                const mins = today.study[cat.id] || 0;
+            CATEGORIES.forEach(c => {
+                const mins = today.study[c.id] || 0;
                 if (mins > 0) {
-                    const pct = (mins / total) * 100;
                     const seg = document.createElement('div');
                     seg.className = 'seg-part';
-                    seg.style.width = `${pct}%`;
-                    seg.style.background = cat.colorVar;
+                    seg.style.width = `${(mins / total) * 100}%`;
+                    seg.style.background = c.colorVar;
                     barEl.appendChild(seg);
 
                     const item = document.createElement('span');
                     item.className = 'mini-legend-item';
-                    item.innerHTML = `<span class="cat-dot" style="background:${cat.colorVar};"></span>${cat.label}: ${formatMins(mins)}`;
+                    item.innerHTML = `<span class="cat-dot" style="background:${c.colorVar};"></span>${c.label}: ${formatMins(mins)}`;
                     legendEl.appendChild(item);
                 }
             });
@@ -2189,86 +2300,79 @@
 
         // Offline Study Modal
         let offlineCat = 'uni';
+        const offlineDateInput = document.getElementById('offline-date');
+        const offlineHoursInput = document.getElementById('offline-hours');
+        const offlineMinsInput = document.getElementById('offline-mins');
+
         document.getElementById('open-offline-btn').addEventListener('click', () => {
-            document.getElementById('offline-date').value = getTodayKey();
-            document.getElementById('offline-hours').value = 0;
-            document.getElementById('offline-mins').value = 30;
+            offlineDateInput.value = getTodayKey();
+            offlineHoursInput.value = 0;
+            offlineMinsInput.value = 30;
             openModal('offline-modal');
         });
 
-        document.querySelectorAll('#offline-categories .cat-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                offlineCat = btn.dataset.offlineCat;
-                document.querySelectorAll('#offline-categories .cat-pill').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
+        document.querySelectorAll('[data-offline-cat]').forEach(pill => {
+            pill.addEventListener('click', () => {
+                offlineCat = pill.dataset.offlineCat;
+                document.querySelectorAll('[data-offline-cat]').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
             });
         });
 
         document.querySelectorAll('[data-quick-mins]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const add = parseInt(btn.dataset.quickMins, 10);
-                const curH = parseInt(document.getElementById('offline-hours').value, 10) || 0;
-                const curM = parseInt(document.getElementById('offline-mins').value, 10) || 0;
-                const total = curH * 60 + curM + add;
-                document.getElementById('offline-hours').value = Math.floor(total / 60);
-                document.getElementById('offline-mins').value = total % 60;
+                const cur = (parseInt(offlineHoursInput.value, 10) || 0) * 60 + (parseInt(offlineMinsInput.value, 10) || 0) + add;
+                offlineHoursInput.value = Math.floor(cur / 60);
+                offlineMinsInput.value = cur % 60;
             });
         });
 
         document.getElementById('save-offline-btn').addEventListener('click', () => {
-            const dateKey = document.getElementById('offline-date').value || getTodayKey();
-            const h = parseInt(document.getElementById('offline-hours').value, 10) || 0;
-            const m = parseInt(document.getElementById('offline-mins').value, 10) || 0;
-            const totalMins = h * 60 + m;
+            const dateKey = offlineDateInput.value || getTodayKey();
+            const totalMins = (parseInt(offlineHoursInput.value, 10) || 0) * 60 + (parseInt(offlineMinsInput.value, 10) || 0);
             if (totalMins <= 0) {
-                showToast('Please enter at least 1 minute.');
+                showToast('Enter at least 1 minute.');
                 return;
             }
             const day = getDayData(dateKey);
             day.study[offlineCat] = (day.study[offlineCat] || 0) + totalMins;
             saveState();
             renderTodayStudyBar();
-            playSoftChime();
             closeModal('offline-modal');
+            playSoftChime();
             showToast(`Logged ${formatMins(totalMins)} for ${dateKey}`);
         });
 
         /* =====================================================================
-           6. DAILY WELLNESS CARD (Meals 0/4 with 0.5, Water, Quiet Green Tea)
+           5. DAILY WELLNESS (Meals 0/4 with 0.5 steps, Water 0/8, Green Tea)
            ===================================================================== */
         function renderWellness() {
             const today = getDayData(getTodayKey());
+            const meals = Number(today.meals) || 0;
+            const water = Number(today.water) || 0;
+            const tea = Number(today.tea) || 0;
 
-            // Healthy Meals (0 to 4 in 0.5 steps)
-            const meals = today.meals || 0;
             document.getElementById('meals-count-label').textContent = `${meals} / 4`;
-            const slotsEl = document.getElementById('meal-slots');
-            slotsEl.innerHTML = '';
-            for (let i = 1; i <= 4; i++) {
+            const mealSlotsEl = document.getElementById('meal-slots');
+            mealSlotsEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
                 const slot = document.createElement('div');
                 slot.className = 'meal-slot';
-                const fill = document.createElement('div');
-                fill.className = 'meal-slot-fill';
-                if (meals >= i) fill.style.width = '100%';
-                else if (meals >= i - 0.5) fill.style.width = '50%';
-                else fill.style.width = '0%';
-                slot.appendChild(fill);
-                slotsEl.appendChild(slot);
+                const fillPct = Math.max(0, Math.min(1, meals - i)) * 100;
+                slot.innerHTML = `<div class="meal-slot-fill" style="width:${fillPct}%;"></div>`;
+                mealSlotsEl.appendChild(slot);
             }
 
-            // Water Intake (target 8)
-            const water = today.water || 0;
             document.getElementById('water-count-label').textContent = `${water} / 8`;
-            const waterBar = document.getElementById('water-bar');
-            waterBar.innerHTML = '';
-            for (let i = 1; i <= 8; i++) {
+            const waterBarEl = document.getElementById('water-bar');
+            waterBarEl.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
                 const pip = document.createElement('div');
-                pip.className = `water-pip ${water >= i ? 'filled' : ''}`;
-                waterBar.appendChild(pip);
+                pip.className = `water-pip${i < water ? ' filled' : ''}`;
+                waterBarEl.appendChild(pip);
             }
 
-            // Quiet Green Tea
-            const tea = today.tea || 0;
             document.getElementById('tea-count-label').textContent = `${tea} ${tea === 1 ? 'cup' : 'cups'}`;
         }
 
@@ -2277,7 +2381,7 @@
             today.meals = Math.max(0, Math.min(4, Math.round(((today.meals || 0) + delta) * 2) / 2));
             saveState();
             renderWellness();
-            if (delta > 0) playSoftChime();
+            if (delta > 0) playSoftTick();
         }
 
         document.getElementById('meal-plus-half').addEventListener('click', () => adjustMeals(0.5));
@@ -2286,10 +2390,10 @@
 
         document.getElementById('water-plus').addEventListener('click', () => {
             const today = getDayData(getTodayKey());
-            today.water = Math.min(20, (today.water || 0) + 1);
+            today.water = Math.min(16, (today.water || 0) + 1);
             saveState();
             renderWellness();
-            playWaterDrop();
+            playDropletSound();
         });
 
         document.getElementById('water-minus').addEventListener('click', () => {
@@ -2304,6 +2408,7 @@
             today.tea = Math.min(10, (today.tea || 0) + 1);
             saveState();
             renderWellness();
+            playSoftTick();
         });
 
         document.getElementById('tea-minus').addEventListener('click', () => {
@@ -2316,149 +2421,324 @@
         renderWellness();
 
         /* =====================================================================
-           7. UPCOMING EVENTS & CLIENT-SIDE .ICS PARSER
+           6. UPCOMING EVENTS & GOOGLE CALENDAR / CLOUD AUTO-SYNC
            ===================================================================== */
-        const eventForm = document.getElementById('inline-event-form');
+        const eventsListEl = document.getElementById('events-list');
+        const inlineEventForm = document.getElementById('inline-event-form');
+        const evTitleInput = document.getElementById('ev-title');
+        const evDateInput = document.getElementById('ev-date');
+        const evTimeInput = document.getElementById('ev-time');
+
+        const syncUrlInput = document.getElementById('sync-url-input');
+        const removeSyncBtn = document.getElementById('remove-sync-btn');
+        const refreshSyncBtn = document.getElementById('refresh-sync-btn');
+        const syncStatusLine = document.getElementById('sync-status-line');
+
         document.getElementById('toggle-event-form-btn').addEventListener('click', () => {
-            eventForm.classList.toggle('open');
-            if (eventForm.classList.contains('open')) {
-                document.getElementById('ev-date').value = getTodayKey();
-                document.getElementById('ev-title').focus();
+            const open = inlineEventForm.classList.toggle('open');
+            if (open) {
+                evDateInput.value = evDateInput.value || getTodayKey();
+                evTitleInput.focus();
             }
         });
 
-        eventForm.addEventListener('submit', (e) => {
+        inlineEventForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const title = document.getElementById('ev-title').value.trim();
-            const date = document.getElementById('ev-date').value;
-            const time = document.getElementById('ev-time').value;
+            const title = evTitleInput.value.trim();
+            const date = evDateInput.value;
+            const time = evTimeInput.value;
             if (!title || !date) return;
-
             appState.events.push({
-                id: 'ev_' + Date.now() + Math.random().toString(36).slice(2, 6),
+                id: 'ev_' + Date.now(),
                 title,
                 date,
                 time: time || ''
             });
+            evTitleInput.value = '';
+            evTimeInput.value = '';
+            inlineEventForm.classList.remove('open');
             saveState();
             renderEvents();
-            eventForm.reset();
-            eventForm.classList.remove('open');
-            showToast('Event added');
+            playSoftTick();
         });
 
+        function formatEventTime(timeStr) {
+            if (!timeStr) return 'All day';
+            const [hh, mm] = timeStr.split(':').map(Number);
+            if (isNaN(hh)) return timeStr;
+            const suffix = hh >= 12 ? 'PM' : 'AM';
+            const h12 = hh % 12 || 12;
+            return `${h12}:${String(mm || 0).padStart(2, '0')} ${suffix}`;
+        }
+
         function renderEvents() {
-            const listEl = document.getElementById('events-list');
             const todayKey = getTodayKey();
-            const upcoming = appState.events
-                .filter(ev => ev.date >= todayKey)
-                .sort((a, b) => (a.date + (a.time || '99:99')).localeCompare(b.date + (b.time || '99:99')))
+            const combined = [
+                ...(appState.events || []).map(ev => ({ ...ev, isSynced: false })),
+                ...(appState.syncedEvents || []).map(ev => ({ ...ev, isSynced: true }))
+            ]
+                .filter(ev => ev.date && ev.date >= todayKey)
+                .sort((a, b) => `${a.date}T${a.time || '00:00'}`.localeCompare(`${b.date}T${b.time || '00:00'}`))
                 .slice(0, 50);
 
-            listEl.innerHTML = '';
-            if (upcoming.length === 0) {
-                listEl.innerHTML = '<p class="empty-state">No upcoming events. Add one above or import your .ics calendar.</p>';
+            eventsListEl.innerHTML = '';
+            if (combined.length === 0) {
+                eventsListEl.innerHTML = '<p class="empty-state">No upcoming events. Add one above or connect Google Calendar.</p>';
                 return;
             }
 
-            upcoming.forEach(ev => {
-                const [y, m, d] = ev.date.split('-').map(Number);
-                const dateObj = new Date(y, m - 1, d);
-                const monthShort = dateObj.toLocaleDateString([], { month: 'short' });
-
-                let timeStr = 'All day';
-                if (ev.time) {
-                    const [hh, mm] = ev.time.split(':').map(Number);
-                    const tObj = new Date(2000, 0, 1, hh, mm);
-                    timeStr = tObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                }
-
-                const card = document.createElement('div');
-                card.className = 'event-item';
-                card.innerHTML = `
+            const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+            combined.forEach(ev => {
+                const [, m, d] = ev.date.split('-').map(Number);
+                const row = document.createElement('div');
+                row.className = 'event-item';
+                row.innerHTML = `
                     <div class="event-date-badge">
-                        <span class="event-date-month">${monthShort}</span>
-                        <span class="event-date-day">${d}</span>
+                        <span class="event-date-month">${months[(m || 1) - 1]}</span>
+                        <span class="event-date-day">${d || ''}</span>
                     </div>
                     <div class="event-info">
-                        <div class="event-title" title="${ev.title.replace(/"/g, '&quot;')}">${ev.title}</div>
-                        <div class="event-time">${timeStr}</div>
+                        <div class="event-title">${ev.title}</div>
+                        <div class="event-time">${formatEventTime(ev.time)}${ev.isSynced ? ' · Google Calendar' : ''}</div>
                     </div>
-                    <button type="button" class="event-del" aria-label="Delete event" title="Delete">&times;</button>
+                    ${ev.isSynced ? '' : `<button type="button" class="event-del" aria-label="Delete event" title="Delete">&times;</button>`}
                 `;
-                card.querySelector('.event-del').addEventListener('click', () => {
-                    appState.events = appState.events.filter(item => item.id !== ev.id);
-                    saveState();
-                    renderEvents();
-                });
-                listEl.appendChild(card);
+                const delBtn = row.querySelector('.event-del');
+                if (delBtn) {
+                    delBtn.addEventListener('click', () => {
+                        appState.events = appState.events.filter(item => item.id !== ev.id);
+                        saveState();
+                        renderEvents();
+                    });
+                }
+                eventsListEl.appendChild(row);
             });
         }
         renderEvents();
 
-        // ICS Import Modal & Lightweight Parser
+        function updateSyncUI(errorMsg = '') {
+            if (errorMsg) {
+                syncStatusLine.textContent = errorMsg;
+                syncStatusLine.style.color = '#E06C75';
+                syncStatusLine.style.display = 'block';
+                refreshSyncBtn.style.display = appState.syncUrl ? 'inline-flex' : 'none';
+                return;
+            }
+            if (appState.syncUrl) {
+                refreshSyncBtn.style.display = 'inline-flex';
+                if (appState.lastSynced) {
+                    const t = new Date(appState.lastSynced).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                    syncStatusLine.textContent = `Cloud & Calendar synced · ${t}`;
+                } else {
+                    syncStatusLine.textContent = 'Cloud & Calendar sync enabled';
+                }
+                syncStatusLine.style.color = 'var(--accent)';
+                syncStatusLine.style.display = 'block';
+            } else {
+                refreshSyncBtn.style.display = 'none';
+                syncStatusLine.style.display = 'none';
+            }
+        }
+
+        async function syncGoogleCalendar(silent = false) {
+            if (!appState.syncUrl) return;
+            syncStatusLine.textContent = 'Syncing cloud & calendar...';
+            syncStatusLine.style.color = 'var(--text-muted)';
+            syncStatusLine.style.display = 'block';
+
+            try {
+                const sep = appState.syncUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${appState.syncUrl}${sep}mode=full`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                // Supports both upgraded { calendar, state } response and legacy calendar-only array
+                const calList = Array.isArray(data) ? data : (Array.isArray(data.calendar) ? data.calendar : []);
+                const cloudState = (!Array.isArray(data) && data && data.state && typeof data.state === 'object') ? data.state : null;
+
+                appState.syncedEvents = calList
+                    .filter(item => item && item.title && item.start)
+                    .map((item, idx) => {
+                        const dt = new Date(item.start);
+                        const y = dt.getFullYear();
+                        const m = String(dt.getMonth() + 1).padStart(2, '0');
+                        const d = String(dt.getDate()).padStart(2, '0');
+                        const hh = String(dt.getHours()).padStart(2, '0');
+                        const mm = String(dt.getMinutes()).padStart(2, '0');
+                        return {
+                            id: `gsync_${idx}_${item.start}`,
+                            title: String(item.title).trim(),
+                            date: `${y}-${m}-${d}`,
+                            time: item.allDay ? '' : `${hh}:${mm}`,
+                            isSynced: true
+                        };
+                    });
+
+                // Restore from Google Drive if cloud is newer or local storage was reset
+                const localHasDays = Object.keys(appState.days || {}).length > 0 || (appState.events || []).length > 0;
+                const localTime = appState.updatedAt ? Date.parse(appState.updatedAt) : 0;
+                const cloudTime = cloudState && cloudState.updatedAt ? Date.parse(cloudState.updatedAt) : 0;
+
+                if (cloudState && (!localHasDays || cloudTime > localTime)) {
+                    appState.theme = cloudState.theme || appState.theme;
+                    appState.lampIndex = typeof cloudState.lampIndex === 'number' ? cloudState.lampIndex : appState.lampIndex;
+                    appState.muted = Boolean(cloudState.muted);
+                    appState.days = cloudState.days || {};
+                    appState.events = Array.isArray(cloudState.events) ? cloudState.events : [];
+                    appState.focusHours = typeof cloudState.focusHours === 'number' ? cloudState.focusHours : 0;
+                    appState.focusMins = typeof cloudState.focusMins === 'number' ? cloudState.focusMins : 25;
+                    appState.focusVideos = Array.isArray(cloudState.focusVideos) ? cloudState.focusVideos : [];
+                    appState.updatedAt = cloudState.updatedAt || new Date().toISOString();
+
+                    applyTheme(appState.theme);
+                    applyLamp();
+                    applyMute();
+                    renderTodayStudyBar();
+                    renderWellness();
+                    if (typeof syncFocusInputsFromState === 'function') syncFocusInputsFromState();
+                    if (typeof renderRecentVideos === 'function') renderRecentVideos();
+                } else if (localHasDays && (!cloudState || localTime > cloudTime)) {
+                    // Local has newer changes — push them up to Google Drive
+                    pushStateToCloud(true);
+                }
+
+                appState.lastSynced = new Date().toISOString();
+                saveState(true);
+                renderEvents();
+                updateSyncUI();
+                if (!silent) showToast('Synced calendar & cloud backup!');
+            } catch (err) {
+                updateSyncUI('Sync failed — verify Web App URL & "Anyone" access');
+                if (!silent) showToast('Sync failed. Check that Web App access is set to "Anyone".');
+            }
+        }
+
+        document.getElementById('open-sync-btn').addEventListener('click', () => {
+            syncUrlInput.value = appState.syncUrl || '';
+            removeSyncBtn.style.display = appState.syncUrl ? 'inline-flex' : 'none';
+            openModal('sync-modal');
+        });
+
+        document.getElementById('save-sync-btn').addEventListener('click', async () => {
+            const url = syncUrlInput.value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Please paste a valid Google Apps Script Web App URL.');
+                return;
+            }
+            appState.syncUrl = url;
+            saveState();
+            closeModal('sync-modal');
+            await syncGoogleCalendar(false);
+        });
+
+        removeSyncBtn.addEventListener('click', () => {
+            appState.syncUrl = '';
+            appState.syncedEvents = [];
+            appState.lastSynced = null;
+            saveState();
+            renderEvents();
+            updateSyncUI();
+            closeModal('sync-modal');
+            showToast('Google Calendar Auto-Sync removed');
+        });
+
+        refreshSyncBtn.addEventListener('click', () => syncGoogleCalendar(false));
+
+        updateSyncUI();
+        if (appState.syncUrl) {
+            syncGoogleCalendar(true);
+        }
+        // Auto-refresh every 15 minutes
+        setInterval(() => {
+            if (appState.syncUrl) syncGoogleCalendar(true);
+        }, 15 * 60 * 1000);
+
+        // .ICS File & URL Import Modal
         document.getElementById('open-ics-btn').addEventListener('click', () => openModal('ics-modal'));
 
-        function parseICS(icsText) {
-            const unfolded = icsText.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
-            const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
-            let added = 0;
+        function parseICSDate(rawVal) {
+            // Handles YYYYMMDD, YYYYMMDDTHHMMSS, and YYYYMMDDTHHMMSSZ
+            const val = rawVal.trim();
+            const match = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/);
+            if (!match) return null;
+            const [, y, m, d, hh, mm, ss, isUtc] = match;
+            if (hh !== undefined) {
+                if (isUtc) {
+                    const dt = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss || 0)));
+                    return {
+                        date: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`,
+                        time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+                    };
+                }
+                return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}` };
+            }
+            return { date: `${y}-${m}-${d}`, time: '' };
+        }
 
-            blocks.forEach(block => {
-                const endIdx = block.indexOf('END:VEVENT');
-                const body = endIdx !== -1 ? block.slice(0, endIdx) : block;
-                const lines = body.split(/\r?\n/);
+        function importICSText(icsText) {
+            // Unfold RFC 5545 folded lines
+            const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
+            const lines = unfolded.split(/\r?\n/);
+            let inEvent = false;
+            let curTitle = '';
+            let curStart = null;
+            let addedCount = 0;
 
-                let summary = '';
-                let dtstart = '';
-                lines.forEach(line => {
+            const existingKeys = new Set(appState.events.map(ev => `${ev.title}|${ev.date}|${ev.time}`));
+
+            lines.forEach(line => {
+                if (line === 'BEGIN:VEVENT') {
+                    inEvent = true;
+                    curTitle = '';
+                    curStart = null;
+                } else if (line === 'END:VEVENT') {
+                    if (inEvent && curTitle && curStart) {
+                        const key = `${curTitle}|${curStart.date}|${curStart.time}`;
+                        if (!existingKeys.has(key)) {
+                            existingKeys.add(key);
+                            appState.events.push({
+                                id: 'ics_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                                title: curTitle,
+                                date: curStart.date,
+                                time: curStart.time
+                            });
+                            addedCount++;
+                        }
+                    }
+                    inEvent = false;
+                } else if (inEvent) {
                     if (line.startsWith('SUMMARY')) {
-                        summary = line.slice(line.indexOf(':') + 1).replace(/\\,/g, ',').replace(/\\n/g, ' ').trim();
+                        const idx = line.indexOf(':');
+                        if (idx !== -1) {
+                            curTitle = line.slice(idx + 1)
+                                .replace(/\\,/g, ',')
+                                .replace(/\\;/g, ';')
+                                .replace(/\\n/gi, ' ')
+                                .trim();
+                        }
                     } else if (line.startsWith('DTSTART')) {
-                        dtstart = line.slice(line.indexOf(':') + 1).trim();
-                    }
-                });
-
-                if (summary && dtstart.length >= 8) {
-                    const y = dtstart.slice(0, 4);
-                    const m = dtstart.slice(4, 6);
-                    const d = dtstart.slice(6, 8);
-                    const dateStr = `${y}-${m}-${d}`;
-                    let timeStr = '';
-                    if (dtstart.includes('T') && dtstart.length >= 13) {
-                        const tPart = dtstart.split('T')[1];
-                        timeStr = `${tPart.slice(0, 2)}:${tPart.slice(2, 4)}`;
-                    }
-
-                    // Avoid exact duplicates
-                    const exists = appState.events.some(e => e.title === summary && e.date === dateStr && e.time === timeStr);
-                    if (!exists) {
-                        appState.events.push({
-                            id: 'ics_' + Date.now() + Math.random().toString(36).slice(2, 7),
-                            title: summary,
-                            date: dateStr,
-                            time: timeStr
-                        });
-                        added++;
+                        const idx = line.indexOf(':');
+                        if (idx !== -1) {
+                            curStart = parseICSDate(line.slice(idx + 1));
+                        }
                     }
                 }
             });
 
-            if (added > 0) {
-                saveState();
-                renderEvents();
-                showToast(`Imported ${added} event${added === 1 ? '' : 's'}!`);
-                closeModal('ics-modal');
-            } else {
-                showToast('No new events found in this .ics file.');
-            }
+            saveState();
+            renderEvents();
+            closeModal('ics-modal');
+            showToast(addedCount > 0 ? `Imported ${addedCount} calendar event${addedCount === 1 ? '' : 's'}` : 'No new events found in .ics file.');
         }
 
         document.getElementById('ics-file-input').addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (ev) => parseICS(ev.target.result);
+            reader.onload = (ev) => importICSText(ev.target.result);
             reader.readAsText(file);
             e.target.value = '';
         });
@@ -2468,16 +2748,16 @@
             if (!url) return;
             try {
                 const res = await fetch(url);
-                if (!res.ok) throw new Error('HTTP error');
+                if (!res.ok) throw new Error('Fetch failed');
                 const text = await res.text();
-                parseICS(text);
+                importICSText(text);
             } catch (err) {
-                showToast('Blocked by CORS — please download the .ics file and upload it instead.');
+                showToast('Blocked by CORS. Please download the .ics file and upload it above.');
             }
         });
 
         /* =====================================================================
-           8. STATISTICS MODAL (Daily, Weekly, Monthly + JSON Backup)
+           8. STATISTICS MODAL (Daily, Weekly & Monthly Analytics)
            ===================================================================== */
         let viewYear = new Date().getFullYear();
         let viewMonth = new Date().getMonth();
@@ -2498,23 +2778,27 @@
             });
         });
 
-        function renderBreakdownList(containerId, totalsObj, grandTotal) {
+        function renderBreakdownList(containerId, studyObj, total) {
             const el = document.getElementById(containerId);
             el.innerHTML = '';
-            CATEGORIES.forEach(cat => {
-                const mins = totalsObj[cat.id] || 0;
-                const pct = grandTotal > 0 ? Math.round((mins / grandTotal) * 100) : 0;
+            if (!total || total <= 0) {
+                el.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted);">No study data logged yet.</p>';
+                return;
+            }
+            CATEGORIES.forEach(c => {
+                const mins = (studyObj && studyObj[c.id]) || 0;
+                const pct = total > 0 ? Math.round((mins / total) * 100) : 0;
                 const row = document.createElement('div');
                 row.className = 'breakdown-row';
                 row.innerHTML = `
                     <div class="breakdown-meta">
-                        <span style="display:inline-flex; align-items:center; gap:7px;">
-                            <span class="cat-dot" style="background:${cat.colorVar};"></span>${cat.label}
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <span class="cat-dot" style="background:${c.colorVar};"></span>${c.label}
                         </span>
-                        <span style="color:var(--text-muted);">${formatMins(mins)} (${pct}%)</span>
+                        <span>${formatMins(mins)} (${pct}%)</span>
                     </div>
                     <div class="breakdown-track">
-                        <div class="breakdown-fill" style="width:${pct}%; background:${cat.colorVar};"></div>
+                        <div class="breakdown-fill" style="width:${pct}%; background:${c.colorVar};"></div>
                     </div>
                 `;
                 el.appendChild(row);
@@ -2729,6 +3013,7 @@
                         renderTodayStudyBar();
                         renderWellness();
                         renderEvents();
+                        updateSyncUI();
                         renderDailyStats();
                         renderWeeklyStats();
                         renderMonthlyStats();
@@ -2779,6 +3064,21 @@
         let focusInterval = null;
         let focusPaused = false;
 
+        function syncFocusInputsFromState() {
+            focusHoursInput.value = appState.focusHours ?? 0;
+            focusMinsInput.value = appState.focusMins ?? 25;
+        }
+        syncFocusInputsFromState();
+
+        function persistFocusDuration() {
+            appState.focusHours = Math.max(0, Math.min(12, parseInt(focusHoursInput.value, 10) || 0));
+            appState.focusMins = Math.max(0, Math.min(59, parseInt(focusMinsInput.value, 10) || 0));
+            saveState();
+        }
+
+        focusHoursInput.addEventListener('change', persistFocusDuration);
+        focusMinsInput.addEventListener('change', persistFocusDuration);
+
         function formatCountdown(sec) {
             const h = String(Math.floor(sec / 3600)).padStart(2, '0');
             const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
@@ -2797,12 +3097,14 @@
                 const mins = parseInt(btn.dataset.focusPreset, 10);
                 focusHoursInput.value = Math.floor(mins / 60);
                 focusMinsInput.value = mins % 60;
+                persistFocusDuration();
             });
         });
 
         document.getElementById('focus-start-btn').addEventListener('click', () => {
-            const h = Math.max(0, Math.min(12, parseInt(focusHoursInput.value, 10) || 0));
-            const m = Math.max(0, Math.min(59, parseInt(focusMinsInput.value, 10) || 0));
+            persistFocusDuration();
+            const h = appState.focusHours;
+            const m = appState.focusMins;
             const total = h * 3600 + m * 60;
             if (total <= 0) {
                 showToast('Set at least 1 minute to start focus.');
@@ -2861,6 +3163,7 @@
         const ytLinkToggleBtn = document.getElementById('yt-link-toggle-btn');
         const ytUrlForm = document.getElementById('yt-url-form');
         const ytUrlInput = document.getElementById('yt-url-input');
+        const recentVideosWrap = document.getElementById('recent-videos-wrap');
         const focusMediaBox = document.getElementById('focus-media-box');
         const ytEmbedContainer = document.getElementById('yt-embed-container');
         const ytIframe = document.getElementById('yt-iframe');
@@ -2868,10 +3171,42 @@
 
         let manualEmbedActive = false;
 
+        function renderRecentVideos() {
+            recentVideosWrap.innerHTML = '';
+            const vids = appState.focusVideos || [];
+            if (vids.length === 0) return;
+
+            vids.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'recent-vid-chip';
+                chip.innerHTML = `
+                    <button type="button" class="recent-vid-title" title="${item.title.replace(/"/g, '&quot;')}">${item.title}</button>
+                    <button type="button" class="recent-vid-del" aria-label="Remove video" title="Remove">&times;</button>
+                `;
+                chip.querySelector('.recent-vid-title').addEventListener('click', () => {
+                    loadYouTubeVideo(item.id, item.url, item.title);
+                });
+                chip.querySelector('.recent-vid-del').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    appState.focusVideos = appState.focusVideos.filter(v => v.id !== item.id);
+                    saveState();
+                    renderRecentVideos();
+                    if (appState.focusVideos.length === 0) recentVideosWrap.classList.remove('open');
+                });
+                recentVideosWrap.appendChild(chip);
+            });
+        }
+        renderRecentVideos();
+
         ytLinkToggleBtn.addEventListener('click', () => {
-            ytUrlForm.classList.toggle('open');
-            ytLinkToggleBtn.classList.toggle('active', ytUrlForm.classList.contains('open'));
-            if (ytUrlForm.classList.contains('open')) ytUrlInput.focus();
+            const isOpen = ytUrlForm.classList.toggle('open');
+            ytLinkToggleBtn.classList.toggle('active', isOpen);
+            if (isOpen && (appState.focusVideos || []).length > 0) {
+                recentVideosWrap.classList.add('open');
+            } else {
+                recentVideosWrap.classList.remove('open');
+            }
+            if (isOpen) ytUrlInput.focus();
         });
 
         function extractYouTubeId(urlStr) {
@@ -2890,21 +3225,49 @@
             return null;
         }
 
-        ytUrlForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const vid = extractYouTubeId(ytUrlInput.value.trim());
-            if (!vid) {
-                showToast('Please paste a valid YouTube video URL.');
-                return;
+        async function saveFocusVideo(vid, urlStr, knownTitle = '') {
+            let title = knownTitle;
+            if (!title) {
+                try {
+                    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(urlStr)}&format=json`);
+                    if (res.ok) {
+                        const meta = await res.json();
+                        if (meta && meta.title) title = meta.title;
+                    }
+                } catch (e) {}
             }
+            if (!title) title = `YouTube (${vid})`;
+
+            appState.focusVideos = [
+                { id: vid, url: urlStr, title },
+                ...(appState.focusVideos || []).filter(v => v.id !== vid)
+            ].slice(0, 6);
+            saveState();
+            renderRecentVideos();
+        }
+
+        function loadYouTubeVideo(vid, urlStr, knownTitle = '') {
             manualEmbedActive = true;
             ytIframe.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0`;
             livelyTrackContainer.style.display = 'none';
             ytEmbedContainer.style.display = 'block';
             focusMediaBox.classList.add('active');
             ytUrlForm.classList.remove('open');
+            recentVideosWrap.classList.remove('open');
             ytLinkToggleBtn.classList.remove('active');
             ytUrlInput.value = '';
+            saveFocusVideo(vid, urlStr, knownTitle);
+        }
+
+        ytUrlForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawUrl = ytUrlInput.value.trim();
+            const vid = extractYouTubeId(rawUrl);
+            if (!vid) {
+                showToast('Please paste a valid YouTube video URL.');
+                return;
+            }
+            loadYouTubeVideo(vid, rawUrl);
         });
 
         document.getElementById('yt-clear-btn').addEventListener('click', () => {
